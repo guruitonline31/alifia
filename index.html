@@ -245,6 +245,31 @@
             } catch (e) {}
         }
 
+        function speakArabicWithPause(partsStr, rate = 0.5, pauseMs = 550) {
+            try {
+                if (!('speechSynthesis' in window)) return;
+                window.speechSynthesis.cancel();
+                const parts = partsStr.split('|').filter(Boolean);
+                let idx = 0;
+                const speakNext = () => {
+                    if (idx >= parts.length) return;
+                    const utter = new SpeechSynthesisUtterance(parts[idx]);
+                    utter.lang = 'ar-SA';
+                    utter.rate = rate;
+                    utter.onend = () => {
+                        idx++;
+                        if (idx < parts.length) setTimeout(speakNext, pauseMs);
+                    };
+                    utter.onerror = () => {
+                        idx++;
+                        if (idx < parts.length) setTimeout(speakNext, pauseMs);
+                    };
+                    window.speechSynthesis.speak(utter);
+                };
+                speakNext();
+            } catch (e) {}
+        }
+
         function speakText(text, rate = 0.9) {
             try {
                 if (!('speechSynthesis' in window)) return;
@@ -428,16 +453,19 @@
             let pool = [];
             for (let i = 0; i <= state.unitIndex; i++) pool = pool.concat(UNITS[i].harakatPool);
             const result = [];
-            for (let i = 0; i < 3; i++) result.push(pool[Math.floor(Math.random() * pool.length)]);
+            for (let i = 0; i < 3; i++) {
+                const item = pool[Math.floor(Math.random() * pool.length)];
+                result.push({ text: item, parts: [item] });
+            }
             const basePool = [];
             for (let i = 0; i <= state.unitIndex; i++) {
                 basePool.push(...UNITS[i].harakatPool.filter(h => !h.includes('ْ')));
             }
             for (let i = 0; i < 3; i++) {
                 const len = Math.random() > 0.45 ? 2 : 3;
-                let combo = '';
-                for (let j = 0; j < len; j++) combo += basePool[Math.floor(Math.random() * basePool.length)];
-                result.push(combo);
+                const parts = [];
+                for (let j = 0; j < len; j++) parts.push(basePool[Math.floor(Math.random() * basePool.length)]);
+                result.push({ text: parts.join(''), parts });
             }
             state.randomItems = result;
         }
@@ -613,8 +641,8 @@
                 `;
             } else if (state.stepIndex === 3) {
                 if (state.randomItems.length === 0) generateRandomReadings();
-                const singlesHtml = state.randomItems.slice(0, 3).map(item => `<button onclick="speakArabic('${item}', 0.58)" class="btn-press p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 font-arab text-4xl font-bold text-amber-950 flex flex-col items-center"><span>${item}</span><span class="text-[11px] font-sans font-bold text-amber-700 mt-1">🔊 Dengar</span></button>`).join('');
-                const combosHtml = state.randomItems.slice(3, 6).map(item => `<button onclick="speakArabic('${item}', 0.52)" class="btn-press p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 font-arab text-3xl sm:text-4xl font-bold text-emerald-950 flex flex-col items-center"><span>${item}</span><span class="text-[11px] font-sans font-bold text-emerald-700 mt-1">🔊 Koreksi</span></button>`).join('');
+                const singlesHtml = state.randomItems.slice(0, 3).map(item => `<button onclick="speakArabic('${item.text}', 0.48)" class="btn-press p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 font-arab text-4xl font-bold text-amber-950 flex flex-col items-center"><span>${item.text}</span><span class="text-[11px] font-sans font-bold text-amber-700 mt-1">🔊 Dengar</span></button>`).join('');
+                const combosHtml = state.randomItems.slice(3, 6).map(item => `<button onclick="speakArabicWithPause('${item.parts.join('|')}', 0.45, 550)" class="btn-press p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 font-arab text-3xl sm:text-4xl font-bold text-emerald-950 flex flex-col items-center"><span>${item.text}</span><span class="text-[11px] font-sans font-bold text-emerald-700 mt-1">🔊 Koreksi (Berjeda)</span></button>`).join('');
                 container.innerHTML = `
                     <p class="text-xs sm:text-sm opacity-80 mb-3">Klik kartu untuk mendengar pelafalan & mengoreksi bacaan:</p>
                     <div class="w-full grid grid-cols-3 gap-2.5 max-w-md mb-3" dir="rtl">${singlesHtml}</div>
