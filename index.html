@@ -604,6 +604,16 @@
                     <div class="w-full grid grid-cols-2 gap-2.5 max-w-sm" dir="rtl">${makeBtn(h.sukun, 'Sukun (Mati)')}${makeBtn(h.tasydid, 'Tasydid (Dobel)')}</div>
                 `;
             } else if (state.stepIndex === 3) {
+                if (state.randomItems.length === 0) generateRandomReadings();
+                const singlesHtml = state.randomItems.slice(0, 3).map(item => `<button onclick="speakArabic('${item}', 0.58)" class="btn-press p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 font-arab text-4xl font-bold text-amber-950 flex flex-col items-center"><span>${item}</span><span class="text-[11px] font-sans font-bold text-amber-700 mt-1">🔊 Dengar</span></button>`).join('');
+                const combosHtml = state.randomItems.slice(3, 6).map(item => `<button onclick="speakArabic('${item}', 0.52)" class="btn-press p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 font-arab text-3xl sm:text-4xl font-bold text-emerald-950 flex flex-col items-center"><span>${item}</span><span class="text-[11px] font-sans font-bold text-emerald-700 mt-1">🔊 Koreksi</span></button>`).join('');
+                container.innerHTML = `
+                    <p class="text-xs sm:text-sm opacity-80 mb-3">Klik kartu untuk mendengar pelafalan & mengoreksi bacaan:</p>
+                    <div class="w-full grid grid-cols-3 gap-2.5 max-w-md mb-3" dir="rtl">${singlesHtml}</div>
+                    <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-md mb-4" dir="rtl">${combosHtml}</div>
+                    <button onclick="shuffleReadings()" class="btn-press px-6 py-3 rounded-2xl accent-btn font-bold text-sm shadow-md"><span>🔀</span> Acak Bacaan</button>
+                `;
+            } else if (state.stepIndex === 4) {
                 if (!state.connectQuiz) generateConnectQuiz();
                 const q = state.connectQuiz;
                 const sepHtml = q.separated.map(ch => `<span class="px-3 py-1 rounded-xl bg-white border border-slate-300 font-arab text-3xl sm:text-4xl font-bold">${ch}</span>`).join(' <span class="text-slate-400 font-bold">+</span> ');
@@ -628,7 +638,7 @@
                         <div class="w-full grid grid-cols-3 gap-2" dir="rtl">${optHtml}</div>
                     </div>
                 `;
-            } else if (state.stepIndex === 4) {
+            } else if (state.stepIndex === 5) {
                 const cards = unit.examples.map(ex => `
                     <button onclick="speakArabic('${ex.word}', 0.75)" class="btn-press w-full p-4 rounded-2xl bg-white border-2 border-emerald-200 hover:border-emerald-400 flex items-center justify-between transition" dir="rtl">
                         <span class="font-arab text-4xl sm:text-5xl font-bold accent-text">${ex.word}</span>
@@ -639,16 +649,6 @@
                     </button>
                 `).join('');
                 container.innerHTML = `<p class="text-xs sm:text-sm font-semibold opacity-80 mb-3">Contoh membaca huruf <strong class="font-arab text-xl">${unit.char}</strong> di berbagai posisi:</p><div class="w-full flex flex-col gap-2.5 max-w-md">${cards}</div>`;
-            } else if (state.stepIndex === 5) {
-                if (state.randomItems.length === 0) generateRandomReadings();
-                const singlesHtml = state.randomItems.slice(0, 3).map(item => `<button onclick="speakArabic('${item}', 0.58)" class="btn-press p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 font-arab text-4xl font-bold text-amber-950 flex flex-col items-center"><span>${item}</span><span class="text-[11px] font-sans font-bold text-amber-700 mt-1">🔊 Dengar</span></button>`).join('');
-                const combosHtml = state.randomItems.slice(3, 6).map(item => `<button onclick="speakArabic('${item}', 0.52)" class="btn-press p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 font-arab text-3xl sm:text-4xl font-bold text-emerald-950 flex flex-col items-center"><span>${item}</span><span class="text-[11px] font-sans font-bold text-emerald-700 mt-1">🔊 Koreksi</span></button>`).join('');
-                container.innerHTML = `
-                    <p class="text-xs sm:text-sm opacity-80 mb-3">Klik kartu untuk mendengar pelafalan & mengoreksi bacaan:</p>
-                    <div class="w-full grid grid-cols-3 gap-2.5 max-w-md mb-3" dir="rtl">${singlesHtml}</div>
-                    <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-md mb-4" dir="rtl">${combosHtml}</div>
-                    <button onclick="shuffleReadings()" class="btn-press px-6 py-3 rounded-2xl accent-btn font-bold text-sm shadow-md"><span>🔀</span> Acak Bacaan</button>
-                `;
             } else if (state.stepIndex === 6) {
                 let totalTargets = 0;
                 const ayahHtml = unit.ayah.tokens.map((token, tIdx) => {
@@ -768,7 +768,7 @@
             playChime('click');
             if (state.stepIndex < 7) {
                 state.stepIndex++;
-                if (state.stepIndex === 5) generateRandomReadings();
+                if (state.stepIndex === 3) generateRandomReadings();
                 if (state.stepIndex === 7) generateImlakQuiz();
                 renderAll();
             } else if (state.unitIndex < UNITS.length - 1) {
