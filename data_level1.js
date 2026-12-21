@@ -7,9 +7,9 @@ const STEP_NAMES = [
     '1/8 • Kenalan & Makhraj',
     '2/8 • Imlak Menulis',
     '3/8 • Harakat Lengkap',
-    '4/8 • Kedudukan Sambung',
-    '5/8 • Contoh Kata',
-    '6/8 • Latihan Baca Acak',
+    '4/8 • Latihan Baca Acak',
+    '5/8 • Kedudukan Sambung',
+    '6/8 • Contoh Kata',
     '7/8 • Cari di Ayat Al-Qur\'an',
     '8/8 • Uji Mendengarkan (Imlak)'
 ];
