@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alifia v2 - Belajar Al-Qur'an Berbasis Makhraj (Full)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Amiri -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Data Materi Terpisah per Level -->
+    <script src="data_level1.js"></script>
+    <script src="data_level2.js"></script>
+    <script src="data_level3.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-arab {
+            font-family: 'Amiri', serif;
+            line-height: 1.5;
+        }
+        /* Tema Mode Ceria (Anak) */
+        body.theme-ceria {
+            background: linear-gradient(135deg, #ecfdf5 0%, #fef9c3 50%, #e0f2fe 100%);
+            color: #1e293b;
+        }
+        body.theme-ceria .surface-card {
+            background-color: rgba(255, 255, 255, 0.96);
+            border-color: #a7f3d0;
+        }
+        body.theme-ceria .accent-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+        }
+        body.theme-ceria .accent-text { color: #059669; }
+        body.theme-ceria .pill-active { background-color: #10b981; color: #ffffff; }
+
+        /* Tema Mode Nyaman (Lansia) */
+        body.theme-nyaman { background-color: #faf3e0; color: #111827; }
+        body.theme-nyaman .surface-card { background-color: #fffdf7; border-color: #d6c7a9; border-width: 2px; }
+        body.theme-nyaman .accent-btn { background-color: #1f2937; color: #fef3c7; }
+        body.theme-nyaman .accent-text { color: #111827; }
+        body.theme-nyaman .pill-active { background-color: #1f2937; color: #fef3c7; }
+        body.theme-nyaman .text-scale { font-size: 1.125rem; }
+
+        .btn-press:active { transform: scale(0.96); }
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-animate { animation: slideFadeIn 0.25s ease-out; }
+        #writingCanvas { touch-action: none; cursor: crosshair; }
+        .ayah-char { display: inline-block; padding: 0.1rem 0.22rem; border-radius: 0.5rem; cursor: pointer; transition: all 0.2s ease; }
+        .ayah-char:hover { background-color: rgba(16, 185, 129, 0.15); }
+        .ayah-char.found { background-color: #10b981; color: #ffffff; transform: scale(1.1); }
+        .ayah-char.wrong { background-color: #f59e0b; color: #ffffff; }
+        @keyframes pulseGlow {
+            0%, 100% { r: 7; opacity: 1; }
+            50% { r: 12; opacity: 0.45; }
+        }
+        .makhraj-pulse { animation: pulseGlow 1.5s ease-in-out infinite; }
+    </style>
+</head>
+<body class="theme-ceria min-h-screen flex flex-col justify-between pb-6">
+
+    <!-- Header Atas -->
+    <header class="w-full max-w-2xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-500 text-white flex items-center justify-center font-arab text-2xl font-bold shadow-md">
+                ع
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-extrabold leading-tight">Alifia Full</h1>
+                <p id="headerGroupLabel" class="text-[11px] sm:text-xs font-semibold opacity-75">Belajar Al-Qur'an Berbasis Makhraj</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <button onclick="toggleLatin()" class="btn-press px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/80 border border-slate-200 text-[11px] sm:text-xs font-bold shadow-sm flex items-center gap-1">
+                <span>Aa</span>
+                <span id="latinStatus" class="text-emerald-600">ON</span>
+            </button>
+            <button onclick="toggleTheme()" class="btn-press px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/80 border border-slate-200 text-[11px] sm:text-xs font-bold shadow-sm flex items-center gap-1">
+                <span id="themeIcon">🌈</span>
+                <span id="themeLabel">Ceria</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Navigasi Level & Peta Huruf -->
+    <nav class="w-full max-w-2xl mx-auto px-4 py-2">
+        <div class="grid grid-cols-3 gap-1.5 mb-2.5">
+            <button id="tab-lvl-1" onclick="switchLevel(1)" class="btn-press py-2 px-2 rounded-2xl text-xs font-extrabold transition shadow-sm pill-active">
+                1. Huruf 🔒
+            </button>
+            <button id="tab-lvl-2" onclick="switchLevel(2)" class="btn-press py-2 px-2 rounded-2xl text-xs font-extrabold transition shadow-sm bg-white border border-slate-200 text-slate-700">
+                2. Ayat Al-Qur'an
+            </button>
+            <button id="tab-lvl-3" onclick="switchLevel(3)" class="btn-press py-2 px-2 rounded-2xl text-xs font-extrabold transition shadow-sm bg-white border border-slate-200 text-slate-700">
+                3. Tajwid Lengkap
+            </button>
+        </div>
+
+        <div id="letterNavWrapper">
+            <div class="flex items-center justify-between mb-1.5 px-1">
+                <span id="navGroupText" class="text-[11px] font-bold uppercase tracking-wider opacity-70">Peta Huruf (Per Makhraj)</span>
+                <span id="masteredCount" class="text-[11px] font-bold text-emerald-700">0/14 Tuntas</span>
+            </div>
+            <div id="letterNav" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+        </div>
+    </nav>
+
+    <!-- Area Kartu Utama -->
+    <main class="w-full max-w-2xl mx-auto px-4 flex-1 flex flex-col justify-center">
+        <div class="surface-card rounded-3xl border shadow-xl p-5 sm:p-7 flex flex-col items-center text-center relative overflow-hidden">
+            <div class="w-full flex items-center justify-between mb-3 gap-2">
+                <span id="slideBadge" class="text-[11px] sm:text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
+                    1/8 • Kenalan & Makhraj
+                </span>
+                <div id="slideDots" class="flex items-center gap-1"></div>
+            </div>
+
+            <div id="slideContent" class="w-full flex flex-col items-center justify-center min-h-[330px]"></div>
+
+            <div class="w-full flex items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-100">
+                <button id="prevBtn" onclick="prevSlide()" class="btn-press px-4 sm:px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm sm:text-base transition disabled:opacity-40 disabled:pointer-events-none flex items-center gap-1.5">
+                    <span>←</span> Kembali
+                </button>
+                <button id="nextBtn" onclick="nextSlide()" class="btn-press flex-1 sm:flex-none px-5 sm:px-7 py-3 rounded-2xl accent-btn font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-1.5">
+                    Lanjut <span>→</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notifikasi -->
+    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl font-bold text-sm text-center max-w-[90vw] transition-all duration-300 opacity-0 pointer-events-none translate-y-4"></div>
+
+    <script>
+        const state = {
+            level: 1,
+            unitIndex: 0,
+            stepIndex: 0,
+            showLatin: true,
+            theme: 'ceria',
+            completedIds: JSON.parse(localStorage.getItem('alifia_completed') || '[]'),
+            randomItems: [],
+            foundKeys: new Set(),
+            totalTargets: 0,
+            imlakTarget: null,
+            imlakOptions: [],
+            imlakPassed: false,
+            imlakMode: 'mix',
+            connectQuiz: null,
+            level2Index: 0
+        };
+
+        let audioCtx = null;
+        let canvas = null;
+        let ctx = null;
+        let isDrawing = false;
+        let hasDrawn = false;
+        let currentQariAudio = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recordedAudioUrl = null;
+        let isRecording = false;
+
+        function saveProgress() {
+            try { localStorage.setItem('alifia_completed', JSON.stringify(state.completedIds)); } catch (e) {}
+        }
+
+        function isUnitUnlocked(idx) {
+            if (idx === 0) return true;
+            return state.completedIds.includes(UNITS[idx - 1].id);
+        }
+
+        function switchLevel(lvl) {
+            state.level = lvl;
+            playChime('click');
+            renderAll();
+        }
+
+        function applyTheme() {
+            document.body.className = `${state.theme === 'ceria' ? 'theme-ceria' : 'theme-nyaman'} min-h-screen flex flex-col justify-between pb-6`;
+            document.getElementById('themeIcon').textContent = state.theme === 'ceria' ? '🌈' : '🌙';
+            document.getElementById('themeLabel').textContent = state.theme === 'ceria' ? 'Ceria' : 'Nyaman';
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'ceria' ? 'nyaman' : 'ceria';
+            playChime('click');
+            applyTheme();
+        }
+
+        function toggleLatin() {
+            state.showLatin = !state.showLatin;
+            playChime('click');
+            renderAll();
+        }
+
+        function playChime(type = 'click') {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                if (type === 'success') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now); osc.stop(now + 0.3);
+                } else {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(380, now);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now); osc.stop(now + 0.08);
+                }
+            } catch (e) {}
+        }
+
+        function speakArabic(text, rate = 0.65) {
+            try {
+                if (!('speechSynthesis' in window)) return;
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'ar-SA';
+                utter.rate = rate;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function speakText(text, rate = 0.9) {
+            try {
+                if (!('speechSynthesis' in window)) return;
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'id-ID';
+                utter.rate = rate;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function playQariAudio(url, fallbackArabic) {
+            try {
+                if (currentQariAudio) { currentQariAudio.pause(); currentQariAudio = null; }
+                const audio = new Audio(url);
+                currentQariAudio = audio;
+                audio.play().catch(() => speakArabic(fallbackArabic, 0.72));
+            } catch (e) { speakArabic(fallbackArabic, 0.72); }
+        }
+
+        async function toggleRecording() {
+            const btn = document.getElementById('recordBtn');
+            const status = document.getElementById('recordStatus');
+            const player = document.getElementById('recordedPlayer');
+            if (isRecording && mediaRecorder) {
+                mediaRecorder.stop();
+                isRecording = false;
+                if (btn) btn.innerHTML = '<span>🎙️</span> Rekam Bacaan';
+                if (btn) btn.className = 'btn-press px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow flex items-center gap-1.5';
+                if (status) status.textContent = 'Rekaman selesai! Tekan Play untuk mendengarkan.';
+                return;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Browser ini belum mendukung fitur rekam suara.', 'error');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                recordedChunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                    if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+                    recordedAudioUrl = URL.createObjectURL(blob);
+                    if (player) { player.src = recordedAudioUrl; player.classList.remove('hidden'); }
+                    stream.getTracks().forEach(t => t.stop());
+                    playChime('success');
+                };
+                mediaRecorder.start();
+                isRecording = true;
+                if (btn) btn.innerHTML = '<span>⏹️</span> Stop Rekam';
+                if (btn) btn.className = 'btn-press px-4 py-2.5 rounded-2xl bg-slate-800 text-white font-bold text-sm shadow animate-pulse flex items-center gap-1.5';
+                if (status) status.textContent = 'Sedang merekam... silakan baca ayat di atas.';
+            } catch (err) {
+                showToast('Izin mikrofon diperlukan untuk merekam bacaan.', 'error');
+            }
+        }
+
+        function setImlakMode(mode) {
+            state.imlakMode = mode;
+            generateImlakQuiz();
+            playChime('click');
+            renderSlide();
+        }
+
+        function generateConnectQuiz() {
+            const bank = [
+                { separated: ['هَـ', 'حِ', 'عَ'], correct: 'هَحِعَ', options: ['هَحِعَ', 'هَـ حِعَ', 'اَحِعَ'] },
+                { separated: ['اَ', 'حَ', 'هَـ'], correct: 'اَحَهَ', options: ['اَحَهَ', 'اَ حَهَـ', 'عَهَهَ'] },
+                { separated: ['عَ', 'هَـ', 'حِ'], correct: 'عَهَحِ', options: ['عَهَحِ', 'عَ هَـحِ', 'حَهَعِ'] },
+                { separated: ['بَ', 'تِ', 'مَ'], correct: 'بَتِمَ', options: ['بَتِمَ', 'بَ تِمَ', 'مَتِبَ'] },
+                { separated: ['عَ', 'لِ', 'مَ'], correct: 'عَلِمَ', options: ['عَلِمَ', 'عَ لِمَ', 'لَعِمَ'] },
+                { separated: ['فَ', 'تَ', 'حَ'], correct: 'فَتَحَ', options: ['فَتَحَ', 'فَ تَحَ', 'تَفَحَ'] }
+            ];
+            const picked = bank[Math.floor(Math.random() * bank.length)];
+            state.connectQuiz = {
+                separated: picked.separated,
+                correct: picked.correct,
+                options: [...picked.options].sort(() => Math.random() - 0.5)
+            };
+        }
+
+        function checkConnectAnswer(chosen, btnId) {
+            const btn = document.getElementById(btnId);
+            if (chosen === state.connectQuiz.correct) {
+                if (btn) btn.className = 'btn-press p-3 rounded-2xl bg-emerald-500 text-white border-2 border-emerald-600 font-arab text-3xl sm:text-4xl font-bold shadow-md transition';
+                playChime('success');
+                speakArabic(chosen, 0.65);
+                showToast('🎉 Benar! Bentuk sambungnya tepat.', 'success');
+            } else {
+                if (btn) btn.className = 'btn-press p-3 rounded-2xl bg-amber-400 text-white border-2 border-amber-500 font-arab text-3xl sm:text-4xl font-bold transition';
+                playChime('click');
+                showToast('😊 Belum tepat, perhatikan huruf yang bisa disambung.', 'error');
+            }
+        }
+
+        function generateImlakQuiz() {
+            let singlePool = [];
+            for (let i = 0; i <= state.unitIndex; i++) singlePool = singlePool.concat(UNITS[i].harakatPool);
+            const cleanPool = singlePool.filter(h => !h.includes('ْ'));
+            const makeCombo = () => {
+                const len = Math.random() > 0.5 ? 2 : 3;
+                let s = '';
+                for (let j = 0; j < len; j++) s += cleanPool[Math.floor(Math.random() * cleanPool.length)];
+                return s;
+            };
+            const useCombo = state.imlakMode === 'combo' || (state.imlakMode === 'mix' && Math.random() > 0.5);
+            const genItem = () => useCombo ? makeCombo() : singlePool[Math.floor(Math.random() * singlePool.length)];
+            const target = genItem();
+            const opts = [target];
+            let guard = 0;
+            while (opts.length < 3 && guard < 30) {
+                const cand = genItem();
+                if (!opts.includes(cand)) opts.push(cand);
+                guard++;
+            }
+            state.imlakTarget = target;
+            state.imlakOptions = opts.sort(() => Math.random() - 0.5);
+            state.imlakPassed = false;
+        }
+
+        function checkImlakAnswer(chosen, btnId) {
+            const btn = document.getElementById(btnId);
+            if (chosen === state.imlakTarget) {
+                if (btn) btn.className = 'btn-press p-4 sm:p-5 rounded-3xl bg-emerald-500 text-white border-2 border-emerald-600 font-arab text-4xl sm:text-5xl font-bold shadow-md transition';
+                playChime('success');
+                state.imlakPassed = true;
+                const unit = UNITS[state.unitIndex];
+                if (!state.completedIds.includes(unit.id)) {
+                    state.completedIds.push(unit.id);
+                    saveProgress();
+                }
+                showToast(`🎉 Benar! Huruf ${unit.name} lulus & huruf berikutnya terbuka!`, 'success');
+                renderLetterNav();
+                updateFooterButtons();
+            } else {
+                if (btn) btn.className = 'btn-press p-4 sm:p-5 rounded-3xl bg-amber-400 text-white border-2 border-amber-500 font-arab text-4xl sm:text-5xl font-bold transition';
+                playChime('click');
+                showToast('😊 Belum tepat, dengarkan lagi suaranya lalu coba kembali.', 'error');
+            }
+        }
+
+        function showToast(msg, type = 'success') {
+            const box = document.getElementById('toastBox');
+            box.textContent = msg;
+            box.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl font-bold text-sm text-center max-w-[90vw] transition-all duration-300 ${
+                type === 'success' ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white'
+            } opacity-100 translate-y-0`;
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-4');
+                box.classList.remove('opacity-100', 'translate-y-0');
+            }, 2400);
+        }
+
+        function getMakhrajIllustration(level) {
+            const map = {
+                bottom: { x: 44, y: 98, label: 'Pangkal Tenggorokan' },
+                middle: { x: 46, y: 74, label: 'Tengah Tenggorokan' },
+                top: { x: 52, y: 57, label: 'Ujung Tenggorokan' },
+                lips: { x: 96, y: 53, label: 'Kedua Bibir' },
+                tongue: { x: 78, y: 56, label: 'Lidah & Gusi' }
+            };
+            const p = map[level] || map.middle;
+            return `
+                <div class="w-40 sm:w-44 h-32 rounded-2xl bg-sky-50/90 border-2 border-sky-200 flex flex-col items-center justify-center p-2 shadow-inner">
+                    <svg viewBox="0 0 120 120" class="w-24 h-24">
+                        <path d="M35,112 L35,62 C35,34 55,18 78,24 C95,28 102,42 98,55 L106,65 L95,70 C94,82 88,90 72,92 L72,112 Z" fill="#fde68a" stroke="#b45309" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M46,112 L46,66 C46,56 54,50 68,50 L92,50" fill="none" stroke="#f87171" stroke-width="9" stroke-linecap="round"/>
+                        <path d="M56,64 C65,60 78,58 90,62 C82,68 68,68 56,64 Z" fill="#ef4444"/>
+                        <circle cx="${p.x}" cy="${p.y}" r="7" fill="#10b981" class="makhraj-pulse"/>
+                        <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#ffffff"/>
+                    </svg>
+                    <span class="text-[10px] font-bold text-sky-800 -mt-1">${p.label}</span>
+                </div>
+            `;
+        }
+
+        function generateRandomReadings() {
+            let pool = [];
+            for (let i = 0; i <= state.unitIndex; i++) pool = pool.concat(UNITS[i].harakatPool);
+            const result = [];
+            for (let i = 0; i < 3; i++) result.push(pool[Math.floor(Math.random() * pool.length)]);
+            const basePool = [];
+            for (let i = 0; i <= state.unitIndex; i++) {
+                basePool.push(...UNITS[i].harakatPool.filter(h => !h.includes('ْ')));
+            }
+            for (let i = 0; i < 3; i++) {
+                const len = Math.random() > 0.45 ? 2 : 3;
+                let combo = '';
+                for (let j = 0; j < len; j++) combo += basePool[Math.floor(Math.random() * basePool.length)];
+                result.push(combo);
+            }
+            state.randomItems = result;
+        }
+
+        function shuffleReadings() {
+            playChime('success');
+            generateRandomReadings();
+            renderSlide();
+        }
+
+        function renderLetterNav() {
+            const navWrapper = document.getElementById('letterNavWrapper');
+            [1, 2, 3].forEach(n => {
+                const t = document.getElementById(`tab-lvl-${n}`);
+                t.className = state.level === n
+                    ? 'btn-press py-2 px-2 rounded-2xl text-xs font-extrabold transition shadow-sm pill-active'
+                    : 'btn-press py-2 px-2 rounded-2xl text-xs font-extrabold transition shadow-sm bg-white border border-slate-200 text-slate-700';
+            });
+            navWrapper.style.display = state.level === 1 ? 'block' : 'none';
+            if (state.level !== 1) return;
+
+            document.getElementById('headerGroupLabel').textContent = UNITS[state.unitIndex].group;
+            document.getElementById('masteredCount').textContent = `${state.completedIds.length}/${UNITS.length} Tuntas`;
+            const nav = document.getElementById('letterNav');
+            nav.innerHTML = '';
+
+            UNITS.forEach((u, idx) => {
+                const isActive = idx === state.unitIndex;
+                const isDone = state.completedIds.includes(u.id);
+                const unlocked = isUnitUnlocked(idx);
+                const btn = document.createElement('button');
+                btn.className = `btn-press flex-1 min-w-[68px] py-2 px-2.5 rounded-2xl border-2 transition flex flex-col items-center justify-center relative ${
+                    !unlocked ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
+                    : isActive ? 'pill-active border-transparent shadow-md'
+                    : 'bg-white border-emerald-200 hover:border-emerald-400'
+                }`;
+                btn.onclick = () => {
+                    if (!unlocked) {
+                        playChime('click');
+                        showToast(`🔒 Selesaikan dulu tes huruf ${UNITS[idx - 1].name} untuk membuka huruf ini!`, 'error');
+                        return;
+                    }
+                    state.unitIndex = idx;
+                    state.stepIndex = 0;
+                    state.foundKeys = new Set();
+                    generateRandomReadings();
+                    playChime('click');
+                    renderAll();
+                };
+                btn.innerHTML = `
+                    ${isDone ? '<span class="absolute top-1 right-1 text-[10px]">✅</span>' : (!unlocked ? '<span class="absolute top-1 right-1 text-[10px]">🔒</span>' : '')}
+                    <span class="font-arab text-2xl font-bold leading-none">${u.char}</span>
+                    ${state.showLatin ? `<span class="text-[10px] font-semibold mt-0.5">${u.name.split(' ')[0]}</span>` : ''}
+                `;
+                nav.appendChild(btn);
+            });
+        }
+
+        function renderDots() {
+            const badge = document.getElementById('slideBadge');
+            const dots = document.getElementById('slideDots');
+            if (state.level === 2) { badge.textContent = 'Level 2 • Potongan Ayat (Baca, Dengar, Tulis)'; dots.innerHTML = ''; return; }
+            if (state.level === 3) { badge.textContent = 'Level 3 • Tajwid Lengkap (Berwarna + Murottal)'; dots.innerHTML = ''; return; }
+            badge.textContent = STEP_NAMES[state.stepIndex];
+            dots.innerHTML = '';
+            for (let i = 0; i < 8; i++) {
+                const dot = document.createElement('span');
+                dot.className = `h-2 rounded-full transition-all duration-300 ${i === state.stepIndex ? 'w-5 bg-emerald-500' : 'w-1.5 bg-slate-200'}`;
+                dots.appendChild(dot);
+            }
+        }
+
+        function renderSlide() {
+            const container = document.getElementById('slideContent');
+            if (state.level === 2) {
+                const item = LEVEL2_AYAT[state.level2Index % LEVEL2_AYAT.length];
+                const tierBtns = LEVEL2_AYAT.map((it, idx) => `
+                    <button onclick="state.level2Index=${idx}; recordedAudioUrl=null; renderSlide();" class="btn-press px-3 py-1 rounded-full text-xs font-bold border transition ${
+                        (state.level2Index % LEVEL2_AYAT.length) === idx ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-200'
+                    }">${idx + 1}. ${it.tier}</button>
+                `).join('');
+                container.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-center gap-1.5 mb-2.5">${tierBtns}</div>
+                    <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold text-xs mb-3">📖 ${item.surah} • Tingkat ${item.tier}</span>
+                    <div class="w-full p-5 rounded-3xl bg-amber-50/70 border-2 border-amber-200 font-arab text-3xl sm:text-5xl font-bold leading-loose mb-2" dir="rtl">${item.arab}</div>
+                    ${state.showLatin ? `<p class="text-sm font-bold text-slate-700 mb-3">${item.latin}</p>` : ''}
+                    <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+                        <button onclick="playQariAudio('${item.audioUrl}', '${item.arab}')" class="btn-press px-4 py-2.5 rounded-2xl accent-btn font-bold text-sm shadow">🎧 Dengarkan Qari</button>
+                        <button id="recordBtn" onclick="toggleRecording()" class="btn-press px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow flex items-center gap-1.5"><span>🎙️</span> Rekam Bacaan</button>
+                        <button onclick="state.level2Index++; recordedAudioUrl=null; renderSlide();" class="btn-press px-4 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 font-bold text-sm">🔀 Berikutnya</button>
+                    </div>
+                    <p id="recordStatus" class="text-[11px] font-semibold text-slate-600 mb-2">Bandingkan rekaman suaramu dengan bacaan Qari di atas.</p>
+                    <audio id="recordedPlayer" controls class="w-full max-w-xs h-10 mb-3 ${recordedAudioUrl ? '' : 'hidden'}" ${recordedAudioUrl ? `src="${recordedAudioUrl}"` : ''}></audio>
+                    <p class="text-xs font-bold opacity-80 mb-2">Latihan Tulis Kata dari Ayat (<span class="font-arab text-xl">${item.writeTarget}</span>):</p>
+                    <div class="relative w-full max-w-[300px] h-[160px] rounded-3xl bg-white border-2 border-dashed border-emerald-400 overflow-hidden shadow-inner">
+                        <canvas id="writingCanvas" class="w-full h-full"></canvas>
+                    </div>
+                    <button onclick="drawGuideLetter('${item.writeTarget}'); hasDrawn=false;" class="btn-press mt-2 px-4 py-1.5 rounded-xl bg-slate-200 text-slate-800 font-bold text-xs">🗑️ Hapus Tulisan</button>
+                `;
+                setTimeout(() => initCanvas(item.writeTarget), 30);
+                updateFooterButtons();
+                return;
+            }
+            if (state.level === 3) {
+                const cards = LEVEL3_TAJWID.map(t => `
+                    <div class="w-full p-4 rounded-2xl border-2 text-left flex flex-col gap-2 ${t.color}">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider opacity-70">${t.category}</span>
+                                <span class="font-extrabold text-sm block">${t.title}</span>
+                                <span class="text-[11px] font-semibold opacity-75">📖 ${t.surah}</span>
+                            </div>
+                            <button onclick="playQariAudio('${t.audioUrl}', '${t.speak}')" class="btn-press px-3 py-1.5 rounded-xl bg-white border font-bold text-xs text-slate-800 shadow-sm flex items-center gap-1">🎧 Murottal Qari</button>
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">${t.desc}</p>
+                        <div class="w-full text-center bg-white/90 rounded-xl py-2.5 px-2 font-arab text-3xl sm:text-4xl font-bold text-slate-900 leading-relaxed" dir="rtl">${t.html}</div>
+                    </div>
+                `).join('');
+                container.innerHTML = `<div class="w-full flex flex-col gap-3 max-h-[60vh] overflow-y-auto pr-1">${cards}</div>`;
+                updateFooterButtons();
+                return;
+            }
+
+            const unit = UNITS[state.unitIndex];
+            container.classList.remove('slide-animate');
+            void container.offsetWidth;
+            container.classList.add('slide-animate');
+
+            if (state.stepIndex === 0) {
+                container.innerHTML = `
+                    <span class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-900 font-bold text-xs mb-3">📍 ${unit.makhraj}</span>
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 my-1">
+                        <div class="font-arab text-[110px] sm:text-[125px] font-bold accent-text leading-none select-none">${unit.char}</div>
+                        ${getMakhrajIllustration(unit.makhrajLevel)}
+                    </div>
+                    ${state.showLatin ? `<div class="text-2xl font-extrabold mt-2 mb-1">${unit.name}</div>` : ''}
+                    <p class="text-sm sm:text-base opacity-85 max-w-md mb-4 text-scale">${unit.makhrajDesc}</p>
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <button onclick="speakArabic('${unit.char}', 0.65)" class="btn-press px-5 py-3 rounded-2xl accent-btn font-bold text-sm sm:text-base shadow-md">🎙️ Suara Arab (${unit.char})</button>
+                        <button onclick="speakArabic('${unit.char}', 0.42)" class="btn-press px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-sm border border-amber-300">🐢 Lambat</button>
+                        <button onclick="speakText('${unit.name}. ${unit.makhraj}', 0.9)" class="btn-press px-4 py-3 rounded-2xl bg-slate-100 text-slate-800 font-bold text-sm border border-slate-200">ℹ️ Penjelasan</button>
+                    </div>
+                `;
+            } else if (state.stepIndex === 1) {
+                container.innerHTML = `
+                    <p class="text-xs sm:text-sm font-semibold opacity-80 mb-3">Tebalkan bayangan huruf <strong class="font-arab text-2xl">${unit.char}</strong> (${unit.tip}):</p>
+                    <div class="relative w-full max-w-[300px] h-[220px] rounded-3xl bg-white border-2 border-dashed border-emerald-400 overflow-hidden shadow-inner">
+                        <canvas id="writingCanvas" class="w-full h-full"></canvas>
+                    </div>
+                    <div class="flex items-center gap-2 mt-4">
+                        <button onclick="clearWritingCanvas()" class="btn-press px-4 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold text-sm">🗑️ Hapus</button>
+                        <button onclick="checkWriting()" class="btn-press px-5 py-2 rounded-xl accent-btn font-bold text-sm shadow">✅ Selesai Menulis</button>
+                    </div>
+                `;
+                setTimeout(() => initCanvas(unit.char), 30);
+            } else if (state.stepIndex === 2) {
+                const h = unit.harakat;
+                const makeBtn = (arab, label) => `
+                    <button onclick="speakArabic('${arab}', 0.7)" class="btn-press p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 flex flex-col items-center">
+                        <span class="font-arab text-4xl sm:text-5xl font-bold text-sky-900 leading-tight">${arab}</span>
+                        ${state.showLatin ? `<span class="text-xs font-bold text-sky-700 mt-0.5">${label}</span>` : ''}
+                    </button>
+                `;
+                container.innerHTML = `
+                    <p class="text-xs sm:text-sm font-semibold opacity-80 mb-3">Sentuh setiap kartu untuk mendengar bunyinya:</p>
+                    <div class="w-full grid grid-cols-3 gap-2.5 mb-2.5" dir="rtl">${makeBtn(h.a, unit.latin)}${makeBtn(h.i, unit.latin.replace(/a/i, 'i'))}${makeBtn(h.u, unit.latin.replace(/a/i, 'u'))}</div>
+                    <div class="w-full grid grid-cols-3 gap-2.5 mb-2.5" dir="rtl">${makeBtn(h.an, unit.latin + 'n')}${makeBtn(h.in, unit.latin.replace(/a/i, 'i') + 'n')}${makeBtn(h.un, unit.latin.replace(/a/i, 'u') + 'n')}</div>
+                    <div class="w-full grid grid-cols-2 gap-2.5 max-w-sm" dir="rtl">${makeBtn(h.sukun, 'Sukun (Mati)')}${makeBtn(h.tasydid, 'Tasydid (Dobel)')}</div>
+                `;
+            } else if (state.stepIndex === 3) {
+                if (!state.connectQuiz) generateConnectQuiz();
+                const q = state.connectQuiz;
+                const sepHtml = q.separated.map(ch => `<span class="px-3 py-1 rounded-xl bg-white border border-slate-300 font-arab text-3xl sm:text-4xl font-bold">${ch}</span>`).join(' <span class="text-slate-400 font-bold">+</span> ');
+                const optHtml = q.options.map((opt, idx) => `<button id="conn-opt-${idx}" onclick="checkConnectAnswer('${opt}', 'conn-opt-${idx}')" class="btn-press p-3 rounded-2xl bg-white border-2 border-emerald-200 hover:border-emerald-400 font-arab text-3xl sm:text-4xl font-bold text-slate-900 shadow-sm transition">${opt}</button>`).join('');
+                container.innerHTML = `
+                    <span class="px-4 py-1.5 rounded-full ${unit.canConnectLeft ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'} font-bold text-xs mb-3">
+                        ${unit.canConnectLeft ? '✅ Bisa Disambung Kanan & Kiri' : '⚠️ Hanya Bisa Disambung dari Kanan'}
+                    </span>
+                    <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4" dir="rtl">
+                        <div class="p-2.5 rounded-2xl bg-slate-50 border-2 border-slate-200 flex flex-col items-center"><span class="text-[11px] font-bold text-slate-600 mb-0.5" dir="ltr">Tunggal</span><span class="font-arab text-4xl font-bold">${unit.forms.tunggal}</span></div>
+                        <div class="p-2.5 rounded-2xl bg-sky-50 border-2 border-sky-200 flex flex-col items-center"><span class="text-[11px] font-bold text-sky-800 mb-0.5" dir="ltr">Awal</span><span class="font-arab text-4xl font-bold text-sky-900">${unit.forms.awal}</span></div>
+                        <div class="p-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex flex-col items-center"><span class="text-[11px] font-bold text-emerald-800 mb-0.5" dir="ltr">Tengah</span><span class="font-arab text-4xl font-bold text-emerald-900">${unit.forms.tengah}</span></div>
+                        <div class="p-2.5 rounded-2xl bg-amber-50 border-2 border-amber-200 flex flex-col items-center"><span class="text-[11px] font-bold text-amber-800 mb-0.5" dir="ltr">Akhir</span><span class="font-arab text-4xl font-bold text-amber-900">${unit.forms.akhir}</span></div>
+                    </div>
+                    <div class="w-full p-4 rounded-3xl bg-emerald-50/70 border-2 border-dashed border-emerald-300 flex flex-col items-center">
+                        <div class="w-full flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold text-emerald-900">🧩 Latihan Sambung Huruf</span>
+                            <button onclick="generateConnectQuiz(); renderSlide();" class="btn-press px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold">🔀 Acak Soal</button>
+                        </div>
+                        <p class="text-xs opacity-80 mb-2">Jika huruf-huruf ini digabung dari kanan ke kiri, mana yang benar?</p>
+                        <div class="flex items-center justify-center gap-1.5 mb-3" dir="rtl">${sepHtml}</div>
+                        <div class="w-full grid grid-cols-3 gap-2" dir="rtl">${optHtml}</div>
+                    </div>
+                `;
+            } else if (state.stepIndex === 4) {
+                const cards = unit.examples.map(ex => `
+                    <button onclick="speakArabic('${ex.word}', 0.75)" class="btn-press w-full p-4 rounded-2xl bg-white border-2 border-emerald-200 hover:border-emerald-400 flex items-center justify-between transition" dir="rtl">
+                        <span class="font-arab text-4xl sm:text-5xl font-bold accent-text">${ex.word}</span>
+                        <div class="text-left" dir="ltr">
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${ex.pos}</span>
+                            ${state.showLatin ? `<div class="text-base font-extrabold mt-1">${ex.latin}</div>` : ''}
+                        </div>
+                    </button>
+                `).join('');
+                container.innerHTML = `<p class="text-xs sm:text-sm font-semibold opacity-80 mb-3">Contoh membaca huruf <strong class="font-arab text-xl">${unit.char}</strong> di berbagai posisi:</p><div class="w-full flex flex-col gap-2.5 max-w-md">${cards}</div>`;
+            } else if (state.stepIndex === 5) {
+                if (state.randomItems.length === 0) generateRandomReadings();
+                const singlesHtml = state.randomItems.slice(0, 3).map(item => `<button onclick="speakArabic('${item}', 0.58)" class="btn-press p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 font-arab text-4xl font-bold text-amber-950 flex flex-col items-center"><span>${item}</span><span class="text-[11px] font-sans font-bold text-amber-700 mt-1">🔊 Dengar</span></button>`).join('');
+                const combosHtml = state.randomItems.slice(3, 6).map(item => `<button onclick="speakArabic('${item}', 0.52)" class="btn-press p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 font-arab text-3xl sm:text-4xl font-bold text-emerald-950 flex flex-col items-center"><span>${item}</span><span class="text-[11px] font-sans font-bold text-emerald-700 mt-1">🔊 Koreksi</span></button>`).join('');
+                container.innerHTML = `
+                    <p class="text-xs sm:text-sm opacity-80 mb-3">Klik kartu untuk mendengar pelafalan & mengoreksi bacaan:</p>
+                    <div class="w-full grid grid-cols-3 gap-2.5 max-w-md mb-3" dir="rtl">${singlesHtml}</div>
+                    <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-md mb-4" dir="rtl">${combosHtml}</div>
+                    <button onclick="shuffleReadings()" class="btn-press px-6 py-3 rounded-2xl accent-btn font-bold text-sm shadow-md"><span>🔀</span> Acak Bacaan</button>
+                `;
+            } else if (state.stepIndex === 6) {
+                let totalTargets = 0;
+                const ayahHtml = unit.ayah.tokens.map((token, tIdx) => {
+                    const hasMatch = unit.matchChars.some(mc => token.includes(mc));
+                    if (hasMatch) totalTargets++;
+                    const key = `${state.unitIndex}-${tIdx}`;
+                    return `<span onclick="tapAyahToken(${tIdx}, ${hasMatch})" id="ayah-tok-${tIdx}" class="ayah-char font-arab text-3xl sm:text-4xl font-bold px-2.5 py-1 ${state.foundKeys.has(key) ? 'found' : ''}">${token}</span>`;
+                }).join(' ');
+                state.totalTargets = totalTargets;
+                container.innerHTML = `
+                    <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold text-xs mb-2">📖 Misi Nyata • ${unit.ayah.surah}</span>
+                    <p class="text-sm font-bold mb-3">${unit.ayah.instruction}</p>
+                    <button onclick="playQariAudio('${unit.ayah.audioUrl}', '${unit.ayah.tokens.join(' ')}')" class="btn-press mb-3 px-5 py-2 rounded-xl accent-btn font-bold text-xs sm:text-sm shadow">🎧 Putar Suara Qari (Alafasy)</button>
+                    <div class="w-full p-5 rounded-3xl bg-amber-50/70 border-2 border-amber-200 leading-loose mb-4" dir="rtl">${ayahHtml}</div>
+                    <p class="text-xs font-bold text-emerald-700">Ditemukan: ${state.foundKeys.size} / ${totalTargets} kata</p>
+                `;
+            } else if (state.stepIndex === 7) {
+                if (!state.imlakTarget) generateImlakQuiz();
+                const optsHtml = state.imlakOptions.map((opt, idx) => `<button id="imlak-opt-${idx}" onclick="checkImlakAnswer('${opt}', 'imlak-opt-${idx}')" class="btn-press p-4 sm:p-5 rounded-3xl bg-white border-2 border-sky-200 hover:border-sky-400 font-arab text-4xl sm:text-5xl font-bold text-slate-900 shadow-sm transition">${opt}</button>`).join('');
+                const modeBtn = (id, label) => `<button onclick="setImlakMode('${id}')" class="btn-press px-3 py-1 rounded-full text-xs font-bold border transition ${state.imlakMode === id ? 'bg-purple-600 text-white border-purple-700' : 'bg-white text-slate-700 border-slate-200'}">${label}</button>`;
+                container.innerHTML = `
+                    <span class="px-3.5 py-1 rounded-full bg-purple-100 text-purple-900 font-bold text-xs mb-2">🎧 Uji Mendengarkan (Imlak)</span>
+                    <div class="flex items-center gap-1.5 mb-2.5">${modeBtn('single', '1 Huruf')}${modeBtn('combo', 'Gabungan')}${modeBtn('mix', 'Acak')}</div>
+                    <p class="text-sm font-bold mb-3">Dengarkan suara berikut, lalu pilih tulisan Arab yang tepat:</p>
+                    <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+                        <button onclick="speakArabic('${state.imlakTarget}', 0.58)" class="btn-press px-6 py-3 rounded-2xl accent-btn font-bold text-base shadow-md">🔊 Putar Suara</button>
+                        <button onclick="generateImlakQuiz(); renderSlide();" class="btn-press px-4 py-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 font-bold text-sm">🔄 Soal Baru</button>
+                    </div>
+                    <div class="w-full grid grid-cols-3 gap-2.5 sm:gap-3 max-w-md mb-3" dir="rtl">${optsHtml}</div>
+                    <p class="text-xs font-bold ${state.imlakPassed ? 'text-emerald-700' : 'text-slate-500'} mt-2">
+                        ${state.imlakPassed ? '✅ Lulus! Silakan tekan tombol Lanjut di bawah.' : 'Jawab benar untuk membuka huruf berikutnya.'}
+                    </p>
+                `;
+            }
+            updateFooterButtons();
+        }
+
+        function tapAyahToken(tIdx, hasMatch) {
+            const key = `${state.unitIndex}-${tIdx}`;
+            const el = document.getElementById(`ayah-tok-${tIdx}`);
+            if (hasMatch) {
+                if (!state.foundKeys.has(key)) {
+                    state.foundKeys.add(key);
+                    el.classList.add('found');
+                    playChime('success');
+                    showToast(state.foundKeys.size >= state.totalTargets ? '🎉 Mumtaz! Semua kata ditemukan!' : '✨ Benar! Ada lagi?', 'success');
+                    renderSlide();
+                }
+            } else {
+                el.classList.add('wrong');
+                playChime('click');
+                showToast('😊 Belum tepat, cari kata lain ya.', 'error');
+                setTimeout(() => el.classList.remove('wrong'), 450);
+            }
+        }
+
+        function initCanvas(char) {
+            canvas = document.getElementById('writingCanvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width || 300;
+            canvas.height = rect.height || 220;
+            ctx = canvas.getContext('2d');
+            hasDrawn = false;
+            drawGuideLetter(char);
+            canvas.onpointerdown = (e) => { isDrawing = true; hasDrawn = true; const pos = getPointerPos(e); ctx.beginPath(); ctx.moveTo(pos.x, pos.y); };
+            canvas.onpointermove = (e) => { if (!isDrawing) return; const pos = getPointerPos(e); ctx.strokeStyle = '#059669'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineTo(pos.x, pos.y); ctx.stroke(); };
+            canvas.onpointerup = () => { isDrawing = false; };
+            canvas.onpointerleave = () => { isDrawing = false; };
+        }
+
+        function getPointerPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        function drawGuideLetter(char) {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 140px Amiri, serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(char, canvas.width / 2, canvas.height / 2 + 10);
+        }
+
+        function clearWritingCanvas() {
+            drawGuideLetter(UNITS[state.unitIndex].char);
+            hasDrawn = false;
+            playChime('click');
+        }
+
+        function checkWriting() {
+            if (!hasDrawn) { showToast('✍️ Silakan tebalkan hurufnya terlebih dahulu ya.', 'error'); return; }
+            playChime('success');
+            showToast('🌟 Bagus sekali! Lanjut ke Harakat Lengkap.', 'success');
+            setTimeout(() => { state.stepIndex = 2; renderAll(); }, 700);
+        }
+
+        function updateFooterButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            if (state.level !== 1) { prevBtn.style.visibility = 'hidden'; nextBtn.style.visibility = 'hidden'; return; }
+            prevBtn.style.visibility = 'visible';
+            nextBtn.style.visibility = 'visible';
+            prevBtn.disabled = state.unitIndex === 0 && state.stepIndex === 0;
+            if (state.stepIndex === 7 && !state.imlakPassed) {
+                nextBtn.innerHTML = 'Jawab Dulu 🔒';
+                nextBtn.disabled = true;
+            } else {
+                nextBtn.disabled = false;
+                nextBtn.innerHTML = (state.unitIndex === UNITS.length - 1 && state.stepIndex === 7) ? 'Tuntas 🎉' : 'Lanjut <span>→</span>';
+            }
+        }
+
+        function nextSlide() {
+            playChime('click');
+            if (state.stepIndex < 7) {
+                state.stepIndex++;
+                if (state.stepIndex === 5) generateRandomReadings();
+                if (state.stepIndex === 7) generateImlakQuiz();
+                renderAll();
+            } else if (state.unitIndex < UNITS.length - 1) {
+                state.unitIndex++;
+                state.stepIndex = 0;
+                state.foundKeys = new Set();
+                state.imlakTarget = null;
+                state.imlakPassed = false;
+                generateRandomReadings();
+                renderAll();
+            } else {
+                showToast('🎉 Alhamdulillah! Seluruh materi Level 1 selesai!', 'success');
+            }
+        }
+
+        function prevSlide() {
+            playChime('click');
+            if (state.stepIndex > 0) { state.stepIndex--; renderAll(); }
+            else if (state.unitIndex > 0) { state.unitIndex--; state.stepIndex = 7; state.foundKeys = new Set(); generateImlakQuiz(); renderAll(); }
+        }
+
+        function renderAll() {
+            applyTheme();
+            document.getElementById('latinStatus').textContent = state.showLatin ? 'ON' : 'OFF';
+            renderLetterNav();
+            renderDots();
+            renderSlide();
+        }
+
+        window.onload = function() {
+            generateRandomReadings();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
