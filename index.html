@@ -157,6 +157,7 @@
             foundKeys: new Set(),
             totalTargets: 0,
             imlakTarget: null,
+            imlakTargetParts: [],
             imlakOptions: [],
             imlakPassed: false,
             imlakMode: 'mix',
@@ -373,21 +374,26 @@
             const cleanPool = singlePool.filter(h => !h.includes('ْ'));
             const makeCombo = () => {
                 const len = Math.random() > 0.5 ? 2 : 3;
-                let s = '';
-                for (let j = 0; j < len; j++) s += cleanPool[Math.floor(Math.random() * cleanPool.length)];
-                return s;
+                const parts = [];
+                for (let j = 0; j < len; j++) parts.push(cleanPool[Math.floor(Math.random() * cleanPool.length)]);
+                return { text: parts.join(''), parts };
             };
             const useCombo = state.imlakMode === 'combo' || (state.imlakMode === 'mix' && Math.random() > 0.5);
-            const genItem = () => useCombo ? makeCombo() : singlePool[Math.floor(Math.random() * singlePool.length)];
-            const target = genItem();
-            const opts = [target];
+            const genItem = () => {
+                if (useCombo) return makeCombo();
+                const s = singlePool[Math.floor(Math.random() * singlePool.length)];
+                return { text: s, parts: [s] };
+            };
+            const targetObj = genItem();
+            const opts = [targetObj.text];
             let guard = 0;
             while (opts.length < 3 && guard < 30) {
-                const cand = genItem();
+                const cand = genItem().text;
                 if (!opts.includes(cand)) opts.push(cand);
                 guard++;
             }
-            state.imlakTarget = target;
+            state.imlakTarget = targetObj.text;
+            state.imlakTargetParts = targetObj.parts;
             state.imlakOptions = opts.sort(() => Math.random() - 0.5);
             state.imlakPassed = false;
         }
@@ -714,7 +720,7 @@
                     <p class="text-sm font-bold mb-3">Dengarkan suara berikut, lalu pilih tulisan Arab yang tepat:</p>
                     <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
                         <button onclick="speakArabic('${state.imlakTarget}', 0.58)" class="btn-press px-6 py-3 rounded-2xl accent-btn font-bold text-base shadow-md">🔊 Putar Suara</button>
-                        <button onclick="speakArabic('${state.imlakTarget}', 0.38)" class="btn-press px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 font-bold text-sm">🐢 Lambat</button>
+                        <button onclick="speakArabicWithPause('${(state.imlakTargetParts || [state.imlakTarget]).join('|')}', 0.42, 650)" class="btn-press px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 font-bold text-sm">🐢 Lambat</button>
                         <button onclick="generateImlakQuiz(); renderSlide();" class="btn-press px-4 py-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 font-bold text-sm">🔄 Soal Baru</button>
                     </div>
                     <div class="w-full grid grid-cols-3 gap-2.5 sm:gap-3 max-w-md mb-3" dir="rtl">${optsHtml}</div>
