@@ -24,10 +24,14 @@
             font-family: 'Amiri', serif;
             line-height: 1.5;
         }
-        /* Tema Mode Ceria (Anak) */
-        body.theme-ceria {
-            background: linear-gradient(135deg, #ecfdf5 0%, #fef9c3 50%, #e0f2fe 100%);
-            color: #1e293b;
+        function playQariAudio(url, fallbackArabic, rate = 1.0) {
+            try {
+                if (currentQariAudio) { currentQariAudio.pause(); currentQariAudio = null; }
+                const audio = new Audio(url);
+                audio.playbackRate = rate;
+                currentQariAudio = audio;
+                audio.play().catch(() => speakArabic(fallbackArabic, rate < 1 ? 0.45 : 0.72));
+            } catch (e) { speakArabic(fallbackArabic, rate < 1 ? 0.45 : 0.72); }
         }
         body.theme-ceria .surface-card {
             background-color: rgba(255, 255, 255, 0.96);
@@ -521,7 +525,8 @@
                     <div class="w-full p-5 rounded-3xl bg-amber-50/70 border-2 border-amber-200 font-arab text-3xl sm:text-5xl font-bold leading-loose mb-2" dir="rtl">${item.arab}</div>
                     ${state.showLatin ? `<p class="text-sm font-bold text-slate-700 mb-3">${item.latin}</p>` : ''}
                     <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
-                        <button onclick="playQariAudio('${item.audioUrl}', '${item.arab}')" class="btn-press px-4 py-2.5 rounded-2xl accent-btn font-bold text-sm shadow">🎧 Dengarkan Qari</button>
+                        <button onclick="playQariAudio('${item.audioUrl}', '${item.arab}', 1.0)" class="btn-press px-4 py-2.5 rounded-2xl accent-btn font-bold text-sm shadow">🎧 Dengarkan Qari</button>
+                        <button onclick="playQariAudio('${item.audioUrl}', '${item.arab}', 0.65)" class="btn-press px-3.5 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-sm">🐢 Lambat</button>
                         <button id="recordBtn" onclick="toggleRecording()" class="btn-press px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm shadow flex items-center gap-1.5"><span>🎙️</span> Rekam Bacaan</button>
                         <button onclick="state.level2Index++; recordedAudioUrl=null; renderSlide();" class="btn-press px-4 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 font-bold text-sm">🔀 Berikutnya</button>
                     </div>
@@ -542,11 +547,14 @@
                     <div class="w-full p-4 rounded-2xl border-2 text-left flex flex-col gap-2 ${t.color}">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <span class="text-[10px] font-bold uppercase tracking-wider opacity-70">${t.category}</span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider opacity-75 block">${t.category}</span>
                                 <span class="font-extrabold text-sm block">${t.title}</span>
                                 <span class="text-[11px] font-semibold opacity-75">📖 ${t.surah}</span>
                             </div>
-                            <button onclick="playQariAudio('${t.audioUrl}', '${t.speak}')" class="btn-press px-3 py-1.5 rounded-xl bg-white border font-bold text-xs text-slate-800 shadow-sm flex items-center gap-1">🎧 Murottal Qari</button>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="playQariAudio('${t.audioUrl}', '${t.speak}', 1.0)" class="btn-press px-3 py-1.5 rounded-xl bg-white border font-bold text-xs text-slate-800 shadow-sm flex items-center gap-1">🎧 Murottal</button>
+                                <button onclick="playQariAudio('${t.audioUrl}', '${t.speak}', 0.65)" class="btn-press px-2.5 py-1.5 rounded-xl bg-amber-100 border border-amber-300 font-bold text-xs text-amber-900 shadow-sm">🐢 Lambat</button>
+                            </div>
                         </div>
                         <p class="text-xs text-slate-700 leading-relaxed">${t.desc}</p>
                         <div class="w-full text-center bg-white/90 rounded-xl py-2.5 px-2 font-arab text-3xl sm:text-4xl font-bold text-slate-900 leading-relaxed" dir="rtl">${t.html}</div>
@@ -661,7 +669,10 @@
                 container.innerHTML = `
                     <span class="px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold text-xs mb-2">📖 Misi Nyata • ${unit.ayah.surah}</span>
                     <p class="text-sm font-bold mb-3">${unit.ayah.instruction}</p>
-                    <button onclick="playQariAudio('${unit.ayah.audioUrl}', '${unit.ayah.tokens.join(' ')}')" class="btn-press mb-3 px-5 py-2 rounded-xl accent-btn font-bold text-xs sm:text-sm shadow">🎧 Putar Suara Qari (Alafasy)</button>
+                    <div class="flex flex-wrap items-center justify-center gap-2 mb-3">
+                        <button onclick="playQariAudio('${unit.ayah.audioUrl}', '${unit.ayah.tokens.join(' ')}', 1.0)" class="btn-press px-5 py-2 rounded-xl accent-btn font-bold text-xs sm:text-sm shadow">🎧 Putar Suara Qari (Alafasy)</button>
+                        <button onclick="playQariAudio('${unit.ayah.audioUrl}', '${unit.ayah.tokens.join(' ')}', 0.65)" class="btn-press px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 font-bold text-xs sm:text-sm">🐢 Lambat</button>
+                    </div>
                     <div class="w-full p-5 rounded-3xl bg-amber-50/70 border-2 border-amber-200 leading-loose mb-4" dir="rtl">${ayahHtml}</div>
                     <p class="text-xs font-bold text-emerald-700">Ditemukan: ${state.foundKeys.size} / ${totalTargets} kata</p>
                 `;
@@ -675,6 +686,7 @@
                     <p class="text-sm font-bold mb-3">Dengarkan suara berikut, lalu pilih tulisan Arab yang tepat:</p>
                     <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
                         <button onclick="speakArabic('${state.imlakTarget}', 0.58)" class="btn-press px-6 py-3 rounded-2xl accent-btn font-bold text-base shadow-md">🔊 Putar Suara</button>
+                        <button onclick="speakArabic('${state.imlakTarget}', 0.38)" class="btn-press px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 font-bold text-sm">🐢 Lambat</button>
                         <button onclick="generateImlakQuiz(); renderSlide();" class="btn-press px-4 py-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 font-bold text-sm">🔄 Soal Baru</button>
                     </div>
                     <div class="w-full grid grid-cols-3 gap-2.5 sm:gap-3 max-w-md mb-3" dir="rtl">${optsHtml}</div>
